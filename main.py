@@ -6,7 +6,10 @@ from imblearn.pipeline import Pipeline as ImbPipeline
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import cross_val_score
-from sklearn.preprocessing import LabelEncoder
+from sklearn.neural_network import MLPClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 matplotlib.use("Agg")
@@ -292,6 +295,85 @@ print(f">>> Experiment 2 — Macro F1: {macro_f1_xgb:.4f} <<<")
 
 # ██████████████████████████████████████████████████████████████
 #
+#  EXPERIMENT 3: Decision Tree (Tuned parameters)
+
+# ██████████████████████████████████████████████████████████████
+
+
+print("\n")
+print("=" * 60)
+print("EXPERIMENT 3: Decision Tree (Tuned parameters)")
+print("=" * 60)
+
+tree_model = DecisionTreeClassifier(
+    random_state=RANDOM_STATE,
+    class_weight="balanced",
+    max_depth=20,
+    min_samples_split=20,
+    min_samples_leaf=20,
+)
+
+print("\nTraining Decision Tree...")
+tree_model.fit(X_train, y_train)
+
+# --- Predict ---
+y_pred_tree = tree_model.predict(X_test)
+
+# --- Evaluate ---
+macro_f1_tree = f1_score(y_test, y_pred_tree, average="macro")
+
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred_tree, digits=4))
+print(f">>> Experiment 3 — Macro F1: {macro_f1_tree:.4f} <<<")
+
+# ██████████████████████████████████████████████████████████████
+
+#  EXPERIMENT 4: Neural Network (MLPClassifier)
+
+# ██████████████████████████████████████████████████████████████
+
+print("\n")
+print("=" * 60)
+print("EXPERIMENT 4: Neural Network (MLPClassifier)")
+print("=" * 60)
+
+mlp_model = Pipeline(
+    [
+        ("scaler", StandardScaler()),
+        (
+            "mlp",
+            MLPClassifier(
+                hidden_layer_sizes=(128, 64),
+                activation="relu",
+                solver="adam",
+                alpha=1e-4,
+                batch_size=256,
+                learning_rate_init=1e-3,
+                early_stopping=False,
+                validation_fraction=0.1,
+                n_iter_no_change=15,
+                max_iter=300,
+                random_state=RANDOM_STATE,
+            ),
+        ),
+    ]
+)
+
+print("\nTraining MLPClassifier...")
+mlp_model.fit(X_train, y_train)
+
+# --- Predict ---
+y_pred_mlp = mlp_model.predict(X_test)
+
+# --- Evaluate ---
+macro_f1_mlp = f1_score(y_test, y_pred_mlp, average="macro")
+
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred_mlp, digits=4))
+print(f">>> Experiment 4 — Macro F1: {macro_f1_mlp:.4f} <<<")
+
+# ██████████████████████████████████████████████████████████████
+#
 #  CROSS-VALIDATION (for final model — Experiment 2)
 #
 # ██████████████████████████████████████████████████████████████
@@ -373,6 +455,8 @@ print(f"{'#':<4} {'Description':<45} {'Macro F1 (test)':<16}")
 print("-" * 65)
 print(f"{'1':<4} {'Random Forest (default)':<45} {macro_f1_rf:<16.4f}")
 print(f"{'2':<4} {'XGBoost + SMOTE + weights + features':<45} {macro_f1_xgb:<16.4f}")
+print(f"{'3':<4} {'Decision Tree':<45} {macro_f1_tree:<16.4f}")
+print(f"{'4':<4} {'MLPClassifier':<45} {macro_f1_mlp:<16.4f}")
 print("-" * 65)
 print(f"\nBaseline to beat: 0.4700")
 print(
